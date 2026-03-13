@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Klassen-Tokensystem</title>
+<script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: #2563eb; --primary-d: #1d4ed8; --primary-l: #dbeafe;
+  --green: #16a34a; --green-l: #dcfce7;
+  --yellow: #d97706; --yellow-l: #fef3c7;
+  --red: #dc2626; --red-l: #fee2e2;
+  --gold: #b45309; --gold-l: #fef9c3;
+  --gray: #6b7280; --gray-l: #f3f4f6;
+  --border: #e2e8f0; --text: #1e293b;
+  --shadow: 0 1px 4px rgba(0,0,0,.1);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f1f5f9;color:var(--text);min-height:100vh;}
+
+/* HEADER */
+.header{background:var(--primary);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.2);}
+.header-left{display:flex;align-items:center;gap:14px;}
+.header-title{font-size:1.35rem;font-weight:800;letter-spacing:-.3px;}
+.class-name-input{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:7px;color:#fff;padding:5px 10px;font-size:.95rem;font-weight:600;outline:none;width:160px;}
+.class-name-input::placeholder{color:rgba(255,255,255,.6);}
+.header-right{text-align:right;}
+.clock{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;}
+.date-display{font-size:.82rem;opacity:.85;margin-top:2px;}
+
+/* TABS */
+.tabs{background:#fff;border-bottom:2px solid var(--border);display:flex;padding:0 20px;gap:4px;}
+.tab-btn{padding:11px 18px;border:none;background:none;cursor:pointer;font-size:.92rem;color:var(--gray);border-bottom:3px solid transparent;margin-bottom:-2px;font-weight:600;transition:all .15s;}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);}
+.tab-btn:hover{color:var(--primary);}
+
+/* CONTENT */
+.content{max-width:1100px;margin:0 auto;padding:18px;}
+.tab-pane{display:none;}.tab-pane.active{display:block;}
+
+/* CARDS */
+.card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow);}
+.card-title{font-size:1rem;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+/* LESSON BAR */
+.lesson-bar{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;box-shadow:var(--shadow);flex-wrap:wrap;gap:10px;}
+.lesson-meta{display:flex;gap:20px;align-items:center;flex-wrap:wrap;}
+.lesson-num{font-size:1.15rem;font-weight:800;color:var(--primary);}
+.lesson-since{font-size:.85rem;color:var(--gray);}
+.lesson-stats{display:flex;gap:14px;}
+.stat-pill{background:var(--primary-l);color:var(--primary);border-radius:20px;padding:4px 12px;font-size:.82rem;font-weight:700;}
+.stat-pill.green{background:var(--green-l);color:var(--green);}
+.stat-pill.yellow{background:var(--yellow-l);color:var(--yellow);}
+.stat-pill.red{background:var(--red-l);color:var(--red);}
+.lesson-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.lesson-dots{display:flex;gap:5px;align-items:center;}
+.lesson-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);background:var(--gray-l);display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:800;color:var(--gray);}
+.lesson-dot.done{background:var(--primary);border-color:var(--primary);color:#fff;}
+.lesson-dot.active{background:#fff;border-color:var(--primary);color:var(--primary);}
+.lesson-dot.last{border-color:var(--yellow);color:var(--yellow);}
+
+/* BUTTONS */
+.btn{padding:8px 15px;border-radius:8px;border:none;cursor:pointer;font-size:.88rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:all .13s;text-decoration:none;}
+.btn:hover{filter:brightness(.9);transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-success{background:var(--green);color:#fff;}
+.btn-warning{background:var(--yellow);color:#fff;}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-outline{background:#fff;color:var(--primary);border:2px solid var(--primary);}
+.btn-gray{background:var(--gray-l);color:var(--text);border:1px solid var(--border);}
+.btn-lg{padding:11px 22px;font-size:.95rem;}
+.btn-sm{padding:5px 9px;font-size:.78rem;}
+
+/* LEGEND */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:.83rem;}
+.legend-item{display:flex;align-items:center;gap:6px;}
+.legend-dot{width:13px;height:13px;border-radius:50%;}
+
+/* GRID */
+.grid-wrap{background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);}
+.grid-table{width:100%;border-collapse:collapse;min-width:580px;}
+.grid-table thead th{background:var(--primary);color:#fff;padding:10px 14px;font-size:.85rem;font-weight:700;white-space:nowrap;text-align:center;}
+.grid-table thead th:first-child{text-align:left;}
+.grid-table tbody tr{border-bottom:1px solid var(--border);transition:background .12s;}
+.grid-table tbody tr:last-child{border-bottom:none;}
+.grid-table tbody tr:nth-child(even){background:#fafafa;}
+.grid-table tbody tr:hover{background:var(--primary-l);}
+.grid-table td{padding:9px 14px;text-align:center;vertical-align:middle;}
+.grid-table td:first-child{text-align:left;}
+.student-name-cell{font-weight:700;font-size:.97rem;}
+.rating-group{display:flex;gap:5px;justify-content:center;}
+
+/* RATING BUTTONS */
+.rb{width:68px;height:42px;border-radius:8px;border:2px solid transparent;cursor:pointer;font-size:.8rem;font-weight:800;transition:all .13s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;}
+.rb .ri{font-size:.95rem;}
+.rb .rl{font-size:.6rem;font-weight:600;}
+.rb.r1{background:#f0fdf4;border-color:#bbf7d0;color:var(--green);}
+.rb.r2{background:#fffbeb;border-color:#fde68a;color:var(--yellow);}
+.rb.r3{background:#fef2f2;border-color:#fecaca;color:var(--red);}
+.rb.r1.sel{background:var(--green);border-color:var(--green);color:#fff;}
+.rb.r2.sel{background:var(--yellow);border-color:var(--yellow);color:#fff;}
+.rb.r3.sel{background:var(--red);border-color:var(--red);color:#fff;}
+.rb:hover{transform:scale(1.07);}
+.av-sep{border-left:3px solid #2563eb !important;}
+.sv-sep{border-left:3px solid #2563eb !important;}
+.crown-cell{text-align:center;width:46px;font-size:1.4rem;line-height:1;}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:50px 20px;color:var(--gray);}
+.empty-state .ei{font-size:3.5rem;margin-bottom:10px;}
+
+/* STUDENT MANAGEMENT */
+.input-row{display:flex;gap:9px;margin-bottom:12px;}
+.inp{flex:1;padding:9px 13px;border:2px solid var(--border);border-radius:8px;font-size:.95rem;outline:none;transition:border-color .15s;}
+.inp:focus{border-color:var(--primary);}
+.student-item{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--gray-l);}
+.student-item:hover{background:var(--primary-l);}
+.student-item-name{font-weight:600;}
+.file-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px;}
+
+/* REPORTS */
+.report-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+.sel{padding:8px 12px;border:2px solid var(--border);border-radius:8px;font-size:.88rem;outline:none;background:#fff;cursor:pointer;}
+.sel:focus{border-color:var(--primary);}
+.date-inp{padding:8px 12px;border:2px solid var(--border);border-radius:8px;font-size:.88rem;outline:none;}
+.date-inp:focus{border-color:var(--primary);}
+.filter-label{font-size:.85rem;font-weight:600;color:var(--gray);}
+.export-actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px;}
+
+/* VIEW TABS */
+.vtabs{display:flex;gap:2px;background:var(--gray-l);border-radius:9px;padding:3px;}
+.vtab{padding:7px 16px;border:none;background:transparent;border-radius:7px;cursor:pointer;font-size:.85rem;font-weight:700;color:var(--gray);transition:all .15s;}
+.vtab.active{background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.12);}
+
+/* REPORT TABLE */
+.report-wrap{overflow-x:auto;}
+.report-table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:500px;}
+.report-table th{background:var(--primary);color:#fff;padding:9px 12px;text-align:left;white-space:nowrap;font-weight:700;}
+.report-table td{padding:8px 12px;border-bottom:1px solid var(--border);}
+.report-table tr:nth-child(even) td{background:#fafafa;}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.78rem;font-weight:700;white-space:nowrap;}
+.b1{background:var(--green-l);color:var(--green);}
+.b2{background:var(--yellow-l);color:var(--yellow);}
+.b3{background:var(--red-l);color:var(--red);}
+.b4{background:var(--gold-l);color:var(--gold);}
+.b0{background:var(--gray-l);color:var(--gray);}
+
+/* HEATMAP */
+.heatmap-wrap{overflow-x:auto;}
+.hm-table{border-collapse:separate;border-spacing:4px;font-size:.82rem;}
+.hm-table .hm-th-name{background:var(--primary);color:#fff;padding:8px 12px;border-radius:7px;text-align:left;min-width:150px;font-weight:700;}
+.hm-table .hm-th-lesson{background:var(--primary);color:#fff;padding:6px 10px;border-radius:7px;text-align:center;white-space:nowrap;min-width:110px;font-weight:700;font-size:.78rem;}
+.hm-name{padding:8px 10px;font-weight:700;background:#fafafa;border:1px solid var(--border);border-radius:7px;white-space:nowrap;}
+.hm-cell{border-radius:7px;overflow:hidden;border:1px solid var(--border);background:#fafafa;min-width:110px;}
+.hm-crown{text-align:center;font-size:1rem;padding:2px 0;background:#fef9c3;border-bottom:1px solid #fde047;}
+.hm-row{display:flex;align-items:center;padding:3px 6px;gap:5px;font-size:.75rem;font-weight:700;}
+.hm-row:first-of-type{border-bottom:1px solid var(--border);}
+.hm-label{color:var(--gray);font-size:.68rem;width:20px;flex-shrink:0;}
+.hm-chip{flex:1;text-align:center;padding:2px 4px;border-radius:4px;}
+.hm1{background:var(--green-l);color:var(--green);}
+.hm2{background:var(--yellow-l);color:var(--yellow);}
+.hm3{background:var(--red-l);color:var(--red);}
+.hm0{background:var(--gray-l);color:#aaa;}
+
+/* CHARTS */
+.chart-box{background:#fafafa;border:1px solid var(--border);border-radius:10px;padding:16px;}
+.chart-box h3{font-size:.95rem;font-weight:700;margin-bottom:14px;color:var(--text);}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;justify-content:center;align-items:center;}
+.overlay.show{display:flex;}
+.modal{background:#fff;border-radius:12px;padding:24px;max-width:440px;width:92%;box-shadow:0 20px 50px rgba(0,0,0,.25);}
+.modal-title{font-size:1.1rem;font-weight:800;margin-bottom:10px;}
+.modal-body{color:var(--gray);margin-bottom:20px;line-height:1.6;font-size:.93rem;}
+.modal-actions{display:flex;gap:9px;justify-content:flex-end;}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:#1e293b;color:#fff;padding:11px 18px;border-radius:9px;font-size:.88rem;font-weight:600;z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+.toast.show{opacity:1;}
+
+/* PRINT */
+@media print {
+  body *{visibility:hidden !important;}
+  #printArea,#printArea *{visibility:visible !important;}
+  #printArea{position:absolute;top:0;left:0;width:100%;padding:20px;}
+  .no-print{display:none !important;}
+}
+#printArea{display:none;}
+@media print{#printArea{display:block;}}
+.print-header{margin-bottom:18px;}
+.print-header h1{font-size:1.4rem;font-weight:800;}
+.print-header p{font-size:.9rem;color:#555;margin-top:4px;}
+.print-table{width:100%;border-collapse:collapse;font-size:.82rem;}
+.print-table th{background:#2563eb;color:#fff;padding:7px 10px;text-align:left;}
+.print-table td{padding:7px 10px;border-bottom:1px solid #e2e8f0;}
+.print-table tr:nth-child(even) td{background:#f8fafc;}
+
+@media (max-width:640px){
+  .rb{width:58px;height:38px;}
+  .clock{font-size:1.5rem;}
+  .header-title{font-size:1.1rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <span class="header-title">📋 Tokensystem</span>
+    <input class="class-name-input" id="classNameInput" placeholder="Klassenname…" value="">
+  </div>
+  <div class="header-right">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="date-display" id="dateDisplay"></div>
+  </div>
+</header>
+
+<!-- TABS -->
+<nav class="tabs">
+  <button class="tab-btn active" onclick="showTab('current')">📊 Aktuelle Stunde</button>
+  <button class="tab-btn" onclick="showTab('students')">👤 Schüler verwalten</button>
+  <button class="tab-btn" onclick="showTab('reports')">📄 Reports</button>
+</nav>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- TAB: CURRENT LESSON -->
+  <div id="tab-current" class="tab-pane active">
+    <div class="lesson-bar">
+      <div class="lesson-meta">
+        <div class="lesson-num" id="lessonNum">Stunde 1</div>
+        <div class="lesson-since" id="lessonSince"></div>
+        <div class="lesson-dots" id="lessonDots"></div>
+        <div class="lesson-stats" id="lessonStats"></div>
+      </div>
+      <div class="lesson-actions">
+        <button class="btn btn-primary" onclick="confirmEndDay()">🏁 Tag beenden</button>
+        <button class="btn btn-warning" id="resetBtn" onclick="confirmReset()">🔄 Stunde beenden &amp; Reset</button>
+        <button class="btn btn-danger btn-sm" onclick="confirmClearCurrent()">✕ Nur zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="legend">
+      <strong style="font-size:.83rem;color:var(--gray);">Legende:</strong>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>😊 Super</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>😐 Mittel</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>😟 Ausbaufähig</div>
+    </div>
+
+    <div class="grid-wrap" style="overflow-x:auto;">
+      <table class="grid-table">
+        <thead>
+          <tr>
+            <th style="min-width:160px;">Schüler/in</th>
+            <th colspan="3" style="border-left:3px solid rgba(255,255,255,.5);">📚 Arbeitsverhalten</th>
+            <th colspan="3" style="border-left:3px solid rgba(255,255,255,.5);">🤝 Sozialverhalten</th>
+          </tr>
+        </thead>
+        <tbody id="studentGrid"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB: STUDENTS -->
+  <div id="tab-students" class="tab-pane">
+    <div class="card">
+      <div class="card-title">➕ Schüler/in hinzufügen</div>
+      <div class="input-row">
+        <input class="inp" id="newStudentInput" placeholder="Vor- und Nachname" onkeydown="if(event.key==='Enter')addStudent()">
+        <button class="btn btn-primary" onclick="addStudent()">Hinzufügen</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span>👥 Klassenliste (<span id="studentCount">0</span> Schüler/innen)</span>
+        <button class="btn btn-danger btn-sm" onclick="confirmClearStudents()" id="clearAllBtn">Alle löschen</button>
+      </div>
+      <div id="studentList"></div>
+      <div class="file-actions" style="margin-top:14px;">
+        <button class="btn btn-outline" onclick="exportStudents()">💾 Liste exportieren (JSON)</button>
+        <label class="btn btn-gray" style="cursor:pointer;">📂 Liste importieren (JSON) <input type="file" accept=".json" style="display:none" onchange="importStudents(this)"></label>
+        <button class="btn btn-gray" onclick="exportStudentsTXT()">📋 Als Text exportieren</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: REPORTS -->
+  <div id="tab-reports" class="tab-pane">
+    <div class="card">
+      <div class="card-title">🔍 Filter</div>
+      <div class="report-filters">
+        <div>
+          <div class="filter-label" style="margin-bottom:5px;">Zeitraum</div>
+          <select class="sel" id="reportRange" onchange="updateReportRange()">
+            <option value="today">Heute</option>
+            <option value="week">Diese Woche</option>
+            <option value="custom">Benutzerdefiniert</option>
+          </select>
+        </div>
+        <div id="customDateRange" style="display:none;display:none;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+          <div>
+            <div class="filter-label" style="margin-bottom:5px;">Von</div>
+            <input type="date" class="date-inp" id="dateFrom">
+          </div>
+          <div>
+            <div class="filter-label" style="margin-bottom:5px;">Bis</div>
+            <input type="date" class="date-inp" id="dateTo">
+          </div>
+          <button class="btn btn-primary" onclick="renderReport()">Anwenden</button>
+        </div>
+        <div>
+          <div class="filter-label" style="margin-bottom:5px;">Schüler/in</div>
+          <select class="sel" id="reportStudent" onchange="renderReport()">
+            <option value="all">Alle Schüler/innen</option>
+          </select>
+        </div>
+      </div>
+      <div class="export-actions">
+        <button class="btn btn-success" onclick="exportExcel()">📊 Excel exportieren</button>
+        <button class="btn btn-danger" onclick="exportPDF()">🖨️ PDF drucken</button>
+        <button class="btn btn-gray btn-sm" onclick="confirmClearHistory()">🗑️ Verlauf löschen</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+        <div style="font-size:1rem;font-weight:700;">📊 Auswertung</div>
+        <div class="vtabs">
+          <button class="vtab active" onclick="setView('heatmap')">🗓 Heatmap</button>
+          <button class="vtab" onclick="setView('chart')">📈 Diagramm</button>
+          <button class="vtab" onclick="setView('table')">📋 Tabelle</button>
+        </div>
+      </div>
+      <div id="reportStats" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>
+
+      <!-- HEATMAP -->
+      <div id="view-heatmap">
+        <div class="heatmap-wrap"><div id="heatmapContent"></div></div>
+      </div>
+
+      <!-- CHARTS -->
+      <div id="view-chart" style="display:none">
+        <div class="chart-box">
+          <h3 id="chartTitle">📈 Verlauf Arbeits- &amp; Sozialverhalten</h3>
+          <div style="position:relative;"><canvas id="chartLine" style="min-height:260px;"></canvas></div>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div id="view-table" style="display:none">
+        <div class="report-wrap">
+          <table class="report-table">
+            <thead><tr>
+              <th>Datum</th><th>Stunde</th><th>Von</th><th>Bis</th>
+              <th>Schüler/in</th><th>👑</th><th>Arbeitsverhalten</th><th>Sozialverhalten</th>
+            </tr></thead>
+            <tbody id="reportBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="reportEmpty" style="display:none;" class="empty-state">
+        <div class="ei">📭</div>
+        <div>Keine Daten für den gewählten Zeitraum</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- PRINT AREA -->
+<div id="printArea"></div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-gray" onclick="closeModal()">Abbrechen</button>
+      <button class="btn btn-danger" id="modalConfirmBtn" onclick="modalCallback()">Bestätigen</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ================================================================
+// STATE
+// ================================================================
+const S = {
+  students: 'ts2_students',
+  history:  'ts2_history',
+  className:'ts2_class',
+  lessonN:  'ts2_lessonN',
+  ratings:  'ts2_ratings',
+  startTime:'ts2_startTime'
+};
+
+let app = {
+  students: [],
+  history:  [],
+  className:'Meine Klasse',
+  lessonN:  1,
+  ratings:  {},   // { name: { AV: 1|2|3|null, SV: 1|2|3|null } }
+  startTime: null
+};
+
+// ================================================================
+// LOAD / SAVE
+// ================================================================
+function load() {
+  app.students  = JSON.parse(localStorage.getItem(S.students)  || '[]');
+  app.history   = JSON.parse(localStorage.getItem(S.history)   || '[]');
+  app.className = localStorage.getItem(S.className) || 'Meine Klasse';
+  app.lessonN   = parseInt(localStorage.getItem(S.lessonN)    || '1');
+  app.ratings   = JSON.parse(localStorage.getItem(S.ratings)  || '{}');
+  app.startTime = localStorage.getItem(S.startTime) || null;
+  if (!app.startTime) initLesson();
+}
+
+function save() {
+  localStorage.setItem(S.students,  JSON.stringify(app.students));
+  localStorage.setItem(S.history,   JSON.stringify(app.history));
+  localStorage.setItem(S.className, app.className);
+  localStorage.setItem(S.lessonN,   app.lessonN);
+  localStorage.setItem(S.ratings,   JSON.stringify(app.ratings));
+  localStorage.setItem(S.startTime, app.startTime || '');
+}
+
+function initLesson() {
+  app.startTime = new Date().toISOString();
+  // Ensure all students have entries
+  app.students.forEach(n => {
+    if (!app.ratings[n]) app.ratings[n] = {AV:null, SV:null};
+  });
+  save();
+}
+
+// ================================================================
+// CLOCK
+// ================================================================
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('dateDisplay').textContent =
+    now.toLocaleDateString('de-DE', {weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+}
+
+// ================================================================
+// TABS
+// ================================================================
+function showTab(name) {
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('.tab-btn')[['current','students','reports'].indexOf(name)].classList.add('active');
+  if (name === 'reports') { populateReportStudents(); renderReport(); }
+  if (name === 'students') renderStudentList();
+}
+
+// ================================================================
+// RATING LABELS
+// ================================================================
+const LABELS = {1:['😊','Super'], 2:['😐','Mittel'], 3:['😟','Ausbaufähig']};
+const MAX_LESSONS = 6;
+function badgeHTML(v) {
+  if (!v) return '<span class="badge b0">–</span>';
+  return `<span class="badge b${v}">${LABELS[v][0]} ${LABELS[v][1]}</span>`;
+}
+
+// ================================================================
+// RENDER GRID
+// ================================================================
+function renderGrid() {
+  const tbody = document.getElementById('studentGrid');
+  if (app.students.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="ei">👤</div><div>Noch keine Schüler/innen hinzugefügt.<br>Gehe zu <strong>Schüler verwalten</strong>.</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = app.students.map((name, i) => {
+    const r = app.ratings[name] || {AV:null, SV:null, Krone:false};
+    return `<tr>
+      <td class="student-name-cell">${escHtml(name)}${r.AV===1&&r.SV===1?' 👑':''}</td>
+      ${[1,2,3].map((l,i)=>`<td${i===0?' class="av-sep"':''}><button class="rb r${l}${r.AV===l?' sel':''}" onclick="setRating('${escJs(name)}','AV',${l})">
+        <span class="ri">${LABELS[l][0]}</span><span class="rl">${LABELS[l][1]}</span></button></td>`).join('')}
+      ${[1,2,3].map((l,i)=>`<td${i===0?' class="sv-sep"':''}><button class="rb r${l}${r.SV===l?' sel':''}" onclick="setRating('${escJs(name)}','SV',${l})">
+        <span class="ri">${LABELS[l][0]}</span><span class="rl">${LABELS[l][1]}</span></button></td>`).join('')}
+    </tr>`;
+  }).join('');
+  renderLessonBar();
+}
+
+function renderLessonBar() {
+  const isLast = app.lessonN >= MAX_LESSONS;
+  document.getElementById('lessonNum').textContent = `Stunde ${app.lessonN} / ${MAX_LESSONS}`;
+  const resetBtn = document.getElementById('resetBtn');
+  if (resetBtn) {
+    resetBtn.style.display = isLast ? 'none' : '';
+  }
+  // Progress dots
+  document.getElementById('lessonDots').innerHTML = Array.from({length:MAX_LESSONS},(_,i)=>{
+    const n = i+1;
+    let cls = 'lesson-dot';
+    if (n < app.lessonN) cls += ' done';
+    else if (n === app.lessonN) cls += isLast ? ' active last' : ' active';
+    return `<div class="${cls}">${n}</div>`;
+  }).join('');
+  if (app.startTime) {
+    const t = new Date(app.startTime);
+    document.getElementById('lessonSince').textContent =
+      'Gestartet: ' + t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) +
+      ' Uhr (' + t.toLocaleDateString('de-DE') + ')';
+  }
+  const vals = Object.values(app.ratings);
+  const kronen = vals.filter(r=>r.AV===1&&r.SV===1).length;
+  const av1=vals.filter(r=>r.AV===1).length, av2=vals.filter(r=>r.AV===2).length, av3=vals.filter(r=>r.AV===3).length;
+  const sv1=vals.filter(r=>r.SV===1).length, sv2=vals.filter(r=>r.SV===2).length, sv3=vals.filter(r=>r.SV===3).length;
+  document.getElementById('lessonStats').innerHTML =
+    `<span class="stat-pill" style="background:var(--gold-l);color:var(--gold);">👑 ${kronen}× Krone</span>
+     <span class="stat-pill">AV: ${av1}×😊 ${av2}×🙂 ${av3}×😟</span>
+     <span class="stat-pill">SV: ${sv1}×😊 ${sv2}×🙂 ${sv3}×😟</span>`;
+}
+
+function setRating(name, cat, level) {
+  if (!app.ratings[name]) app.ratings[name] = {AV:null, SV:null};
+  app.ratings[name][cat] = app.ratings[name][cat] === level ? null : level;
+  save();
+  renderGrid();
+}
+
+
+// ================================================================
+// LESSON RESET
+// ================================================================
+function confirmReset() {
+  openModal(
+    '🔄 Stunde beenden & Reset',
+    'Die aktuelle Bewertung wird gespeichert und die Stunde wird zurückgesetzt. Alle Schüler/innen starten neu bei Stufe —.\n\nDie Daten bleiben im Verlauf gespeichert.',
+    doReset, 'btn-warning', 'Speichern & Neu starten'
+  );
+}
+
+function doReset() {
+  saveCurrentLesson();
+  app.lessonN++;
+  app.ratings = {};
+  app.students.forEach(n => app.ratings[n] = {AV:null, SV:null});
+  app.startTime = new Date().toISOString();
+  save();
+  closeModal();
+  renderGrid();
+  toast('Stunde gespeichert ✓ – Neue Stunde ' + app.lessonN + ' gestartet');
+}
+
+function confirmEndDay() {
+  openModal(
+    '🏁 Tag beenden',
+    'Die aktuelle Stunde wird gespeichert und der Tag abgeschlossen. Anschließend wird der Tagesreport angezeigt.',
+    doEndDay, 'btn-primary', 'Tag beenden & Report anzeigen'
+  );
+}
+
+function doEndDay() {
+  saveCurrentLesson();
+  app.lessonN = 1;
+  app.ratings = {};
+  app.students.forEach(n => app.ratings[n] = {AV:null, SV:null});
+  app.startTime = new Date().toISOString();
+  save();
+  closeModal();
+  showTab('reports');
+  document.getElementById('reportRange').value = 'today';
+  updateReportRange();
+  toast('Tag beendet ✓ – Tagesreport wird angezeigt');
+}
+
+function confirmClearCurrent() {
+  openModal(
+    '✕ Aktuelle Bewertung löschen',
+    'Die aktuelle Bewertung wird gelöscht (NICHT gespeichert). Der Verlauf bleibt unverändert.',
+    doClearCurrent, 'btn-danger', 'Löschen'
+  );
+}
+
+function doClearCurrent() {
+  app.ratings = {};
+  app.students.forEach(n => app.ratings[n] = {AV:null, SV:null});
+  save();
+  closeModal();
+  renderGrid();
+  toast('Bewertung zurückgesetzt');
+}
+
+function saveCurrentLesson() {
+  const record = {
+    id: Date.now(),
+    dateISO: new Date(app.startTime).toLocaleDateString('sv-SE'),
+    date: new Date(app.startTime).toLocaleDateString('de-DE'),
+    startTime: new Date(app.startTime).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),
+    endTime: new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),
+    lessonN: app.lessonN,
+    className: app.className,
+    ratings: JSON.parse(JSON.stringify(app.ratings))
+  };
+  app.history.push(record);
+  save();
+}
+
+// ================================================================
+// STUDENT MANAGEMENT
+// ================================================================
+function addStudent() {
+  const inp = document.getElementById('newStudentInput');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (app.students.includes(name)) { toast('Name bereits vorhanden'); return; }
+  app.students.push(name);
+  app.ratings[name] = {AV:null, SV:null};
+  inp.value = '';
+  save();
+  renderStudentList();
+  renderGrid();
+  toast(`${name} hinzugefügt`);
+}
+
+function removeStudent(name) {
+  app.students = app.students.filter(s=>s!==name);
+  delete app.ratings[name];
+  save();
+  renderStudentList();
+  renderGrid();
+  toast(`${name} entfernt`);
+}
+
+function renderStudentList() {
+  document.getElementById('studentCount').textContent = app.students.length;
+  const el = document.getElementById('studentList');
+  if (app.students.length === 0) {
+    el.innerHTML = '<div class="empty-state" style="padding:30px"><div class="ei">👥</div><div>Noch keine Schüler/innen</div></div>';
+    return;
+  }
+  el.innerHTML = app.students.map((n,i) =>
+    `<div class="student-item">
+      <span class="student-item-name">${i+1}. ${escHtml(n)}</span>
+      <button class="btn btn-danger btn-sm" onclick="removeStudent('${escJs(n)}')">✕ Entfernen</button>
+    </div>`
+  ).join('');
+}
+
+function exportStudents() {
+  const data = {className: app.className, students: app.students};
+  downloadJSON(data, `Klassenliste_${app.className.replace(/\s/g,'_')}.json`);
+  toast('Liste exportiert');
+}
+
+function exportStudentsTXT() {
+  const txt = app.students.join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(txt);
+  a.download = `Klassenliste_${app.className.replace(/\s/g,'_')}.txt`;
+  a.click();
+  toast('Als Text exportiert');
+}
+
+function importStudents(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const names = Array.isArray(data) ? data : (data.students || []);
+      if (data.className) {
+        app.className = data.className;
+        document.getElementById('classNameInput').value = app.className;
+      }
+      let added = 0;
+      names.forEach(n => {
+        const name = String(n).trim();
+        if (name && !app.students.includes(name)) {
+          app.students.push(name);
+          app.ratings[name] = {AV:null, SV:null};
+          added++;
+        }
+      });
+      save();
+      renderStudentList();
+      renderGrid();
+      toast(`${added} Schüler/innen importiert`);
+    } catch {
+      toast('Fehler beim Importieren – ungültiges Format');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function confirmClearStudents() {
+  openModal('Alle Schüler/innen löschen','Alle Namen werden unwiderruflich aus der Liste entfernt. Der Verlauf bleibt erhalten.',()=>{
+    app.students = [];
+    app.ratings = {};
+    save();
+    renderStudentList();
+    renderGrid();
+    closeModal();
+    toast('Klassenliste geleert');
+  },'btn-danger','Alle löschen');
+}
+
+// ================================================================
+// REPORTS
+// ================================================================
+function getFilteredHistory() {
+  const range = document.getElementById('reportRange').value;
+  const student = document.getElementById('reportStudent').value;
+
+  // Use ISO string comparison to avoid timezone bugs
+  const nowISO = todayISO();
+  let fromISO, toISO;
+  if (range === 'today') {
+    fromISO = toISO = nowISO;
+  } else if (range === 'week') {
+    const t = new Date(); const d = t.getDay();
+    const diff = d===0 ? -6 : 1-d;
+    t.setDate(t.getDate()+diff);
+    fromISO = t.toLocaleDateString('sv-SE'); // YYYY-MM-DD in local time
+    toISO = nowISO;
+  } else {
+    fromISO = document.getElementById('dateFrom').value || nowISO;
+    toISO   = document.getElementById('dateTo').value   || nowISO;
+  }
+
+  const rows = [];
+  app.history.forEach(lesson => {
+    if (lesson.dateISO < fromISO || lesson.dateISO > toISO) return;
+    Object.entries(lesson.ratings).forEach(([name, r]) => {
+      if (student !== 'all' && name !== student) return;
+      rows.push({
+        date: lesson.date, dateISO: lesson.dateISO,
+        lessonN: lesson.lessonN,
+        startTime: lesson.startTime, endTime: lesson.endTime,
+        name, AV: r.AV, SV: r.SV, Krone: r.AV===1&&r.SV===1
+      });
+    });
+  });
+  return rows;
+}
+
+function updateReportRange() {
+  const v = document.getElementById('reportRange').value;
+  const cdv = document.getElementById('customDateRange');
+  cdv.style.display = v==='custom' ? 'flex' : 'none';
+  if (v !== 'custom') renderReport();
+}
+
+function populateReportStudents() {
+  const sel = document.getElementById('reportStudent');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="all">Alle Schüler/innen</option>' +
+    app.students.map(n=>`<option value="${escHtml(n)}"${n===cur?' selected':''}>${escHtml(n)}</option>`).join('');
+}
+
+let currentView = 'heatmap';
+let chartAVInst = null, chartSVInst = null;
+
+function setView(v) {
+  currentView = v;
+  document.querySelectorAll('.vtab').forEach((b,i) => b.classList.toggle('active', ['heatmap','chart','table'][i]===v));
+  document.getElementById('view-heatmap').style.display = v==='heatmap' ? '' : 'none';
+  document.getElementById('view-chart').style.display   = v==='chart'   ? '' : 'none';
+  document.getElementById('view-table').style.display   = v==='table'   ? '' : 'none';
+  renderReport();
+}
+
+function renderReport() {
+  const rows = getFilteredHistory();
+  const empty = document.getElementById('reportEmpty');
+  const stats = document.getElementById('reportStats');
+
+  if (rows.length === 0) {
+    ['view-heatmap','view-chart','view-table'].forEach(id=>document.getElementById(id).style.display='none');
+    empty.style.display = 'block';
+    stats.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+  document.getElementById('view-heatmap').style.display = currentView==='heatmap' ? '' : 'none';
+  document.getElementById('view-chart').style.display   = currentView==='chart'   ? '' : 'none';
+  document.getElementById('view-table').style.display   = currentView==='table'   ? '' : 'none';
+
+  // Stats pills
+  const avVals = rows.map(r=>r.AV).filter(v=>v);
+  const svVals = rows.map(r=>r.SV).filter(v=>v);
+  const avg = arr => arr.length ? (arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1) : '–';
+  const lessons = [...new Set(rows.map(r=>r.dateISO+'_'+r.lessonN))].length;
+  stats.innerHTML = `
+    <div class="stat-pill">📅 ${lessons} Stunden</div>
+    <div class="stat-pill" style="background:var(--gold-l);color:var(--gold);">👑 ${rows.filter(r=>r.Krone).length}× Krone</div>
+    <div class="stat-pill green">AV Ø ${avg(avVals)}</div>
+    <div class="stat-pill green">SV Ø ${avg(svVals)}</div>
+    <div class="stat-pill">😊 ${rows.filter(r=>r.AV===1).length}×&nbsp;${rows.filter(r=>r.SV===1).length}× Super</div>
+    <div class="stat-pill yellow">😐 ${rows.filter(r=>r.AV===2).length}×&nbsp;${rows.filter(r=>r.SV===2).length}× Mittel</div>
+    <div class="stat-pill red">😟 ${rows.filter(r=>r.AV===3).length}×&nbsp;${rows.filter(r=>r.SV===3).length}× Ausbauf.</div>`;
+
+  if (currentView === 'heatmap') renderHeatmap(rows);
+  else if (currentView === 'chart') renderCharts(rows);
+  else renderTable(rows);
+}
+
+function renderHeatmap(rows) {
+  // Build column keys: sorted unique date+lesson combos
+  const colKeys = [...new Set(rows.map(r=>r.dateISO+'||'+r.lessonN+'||'+r.date+'||'+r.startTime))];
+  colKeys.sort();
+  const cols = colKeys.map(k => { const [dateISO,lessonN,date,startTime]=k.split('||'); return {dateISO,lessonN:+lessonN,date,startTime}; });
+
+  // Build student → lesson → rating map
+  const names = app.students.filter(n => rows.some(r=>r.name===n));
+  const lookup = {};
+  rows.forEach(r => { lookup[r.name+'||'+r.dateISO+'||'+r.lessonN] = r; });
+
+  const chipHTML = (v) => {
+    if (!v) return `<span class="hm-chip hm0">–</span>`;
+    return `<span class="hm-chip hm${v}">${LABELS[v][0]} ${LABELS[v][1]}</span>`;
+  };
+
+  const table = `<table class="hm-table">
+    <thead><tr>
+      <th class="hm-th-name">Schüler/in</th>
+      ${cols.map(c=>`<th class="hm-th-lesson">Std. ${c.lessonN}<br><span style="font-weight:400;opacity:.8;">${c.date}<br>${c.startTime}</span></th>`).join('')}
+    </tr></thead>
+    <tbody>
+    ${names.map(name => {
+      const cells = cols.map(c => {
+        const r = lookup[name+'||'+c.dateISO+'||'+c.lessonN];
+        if (!r) return `<td><div class="hm-cell"><div class="hm-row"><span class="hm-label">AV</span>${chipHTML(null)}</div><div class="hm-row"><span class="hm-label">SV</span>${chipHTML(null)}</div></div></td>`;
+        const crown = r.Krone ? `<div class="hm-crown">👑</div>` : '';
+        return `<td><div class="hm-cell">${crown}<div class="hm-row"><span class="hm-label">AV</span>${chipHTML(r.AV)}</div><div class="hm-row"><span class="hm-label">SV</span>${chipHTML(r.SV)}</div></div></td>`;
+      }).join('');
+      return `<tr><td><div class="hm-name">${escHtml(name)}</div></td>${cells}</tr>`;
+    }).join('')}
+    </tbody>
+  </table>`;
+  document.getElementById('heatmapContent').innerHTML = table;
+}
+
+function renderCharts(rows) {
+  if (!rows.length) return;
+
+  // Sorted unique lesson columns
+  const colKeys = [...new Set(rows.map(r=>r.dateISO+'||'+r.lessonN))].sort((a,b)=>{
+    const [ad,al]=a.split('||'), [bd,bl]=b.split('||');
+    return ad!==bd ? ad.localeCompare(bd) : +al-+bl;
+  });
+  const labels = colKeys.map(k=>{
+    const [dateISO,lessonN]=k.split('||');
+    return `${dateISO.slice(5).replace('-','.')} Std.${lessonN}`;
+  });
+
+  const student = document.getElementById('reportStudent').value;
+  let datasets;
+
+  if (student !== 'all') {
+    // Individual student: AV line + SV line
+    const sr = rows.filter(r=>r.name===student);
+    const avData = colKeys.map(k=>{ const [di,ln]=k.split('||'); const r=sr.find(r=>r.dateISO===di&&r.lessonN===+ln); return r?.AV??null; });
+    const svData = colKeys.map(k=>{ const [di,ln]=k.split('||'); const r=sr.find(r=>r.dateISO===di&&r.lessonN===+ln); return r?.SV??null; });
+    datasets = [
+      {label:'📚 Arbeitsverhalten', data:avData, borderColor:'#16a34a', backgroundColor:'rgba(22,163,74,.15)', tension:.35, spanGaps:true, pointRadius:6, pointHoverRadius:8, fill:true},
+      {label:'🤝 Sozialverhalten',  data:svData, borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,.10)', tension:.35, spanGaps:true, pointRadius:6, pointHoverRadius:8, fill:true, borderDash:[6,3]},
+    ];
+  } else {
+    // All students: class average per lesson
+    const avg = (arr) => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
+    const avData = colKeys.map(k=>{ const [di,ln]=k.split('||'); const v=rows.filter(r=>r.dateISO===di&&r.lessonN===+ln&&r.AV).map(r=>r.AV); return avg(v); });
+    const svData = colKeys.map(k=>{ const [di,ln]=k.split('||'); const v=rows.filter(r=>r.dateISO===di&&r.lessonN===+ln&&r.SV).map(r=>r.SV); return avg(v); });
+    datasets = [
+      {label:'⌀ Arbeitsverhalten', data:avData, borderColor:'#16a34a', backgroundColor:'rgba(22,163,74,.12)', tension:.35, spanGaps:true, pointRadius:6, pointHoverRadius:8, fill:true},
+      {label:'⌀ Sozialverhalten',  data:svData, borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,.08)', tension:.35, spanGaps:true, pointRadius:6, pointHoverRadius:8, fill:true, borderDash:[6,3]},
+    ];
+  }
+
+  if (chartAVInst) { chartAVInst.destroy(); chartAVInst=null; }
+
+  chartAVInst = new Chart(document.getElementById('chartLine'), {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: {
+          min: 0.8, max: 3.2, reverse: true,
+          ticks: { stepSize:1, callback: v => v===1?'😊 Super':v===2?'😐 Mittel':v===3?'😟 Ausbaufähig':'' },
+          grid: { color:'#f1f5f9' }
+        },
+        x: { grid: { display:false }, ticks:{ font:{weight:'600'} } }
+      },
+      plugins: {
+        legend: { position:'bottom', labels:{ font:{size:12}, padding:18, usePointStyle:true } },
+        tooltip: { callbacks: { label: ctx => {
+          const v = Math.round(ctx.raw);
+          return `${ctx.dataset.label}: ${LABELS[v]?.[1] ?? ctx.raw.toFixed(2)}`;
+        }}}
+      }
+    }
+  });
+}
+
+function renderTable(rows) {
+  document.getElementById('reportBody').innerHTML = rows.map(r =>
+    `<tr>
+      <td>${r.date}</td>
+      <td>Stunde ${r.lessonN}</td>
+      <td>${r.startTime}</td>
+      <td>${r.endTime}</td>
+      <td><strong>${escHtml(r.name)}</strong></td>
+      <td style="text-align:center;font-size:1.1rem;">${r.Krone?'👑':''}</td>
+      <td>${badgeHTML(r.AV)}</td>
+      <td>${badgeHTML(r.SV)}</td>
+    </tr>`
+  ).join('');
+}
+
+// ================================================================
+// EXCEL EXPORT
+// ================================================================
+function exportExcel() {
+  const rows = getFilteredHistory();
+  if (!rows.length) { toast('Keine Daten zum Exportieren'); return; }
+
+  const ratingLabel = v => v ? `${v} – ${LABELS[v][1]}` : '–';
+
+  // Sheet 1: Detail
+  const detail = rows.map(r => ({
+    'Datum': r.date,
+    'Stunde': `Stunde ${r.lessonN}`,
+    'Von': r.startTime,
+    'Bis': r.endTime,
+    'Schüler/in': r.name,
+    'Krone': r.Krone ? 'Ja' : '',
+    'Arbeitsverhalten': ratingLabel(r.AV),
+    'AV Stufe': r.AV || '',
+    'Sozialverhalten': ratingLabel(r.SV),
+    'SV Stufe': r.SV || ''
+  }));
+
+  // Sheet 2: Summary per student
+  const byStudent = {};
+  rows.forEach(r => {
+    if (!byStudent[r.name]) byStudent[r.name] = {avVals:[],svVals:[],kronen:0};
+    if (r.AV) byStudent[r.name].avVals.push(r.AV);
+    if (r.SV) byStudent[r.name].svVals.push(r.SV);
+    if (r.Krone) byStudent[r.name].kronen++;
+  });
+  const summary = Object.entries(byStudent).map(([name,d]) => {
+    const avgAV = d.avVals.length ? (d.avVals.reduce((a,b)=>a+b,0)/d.avVals.length).toFixed(2) : '–';
+    const avgSV = d.svVals.length ? (d.svVals.reduce((a,b)=>a+b,0)/d.svVals.length).toFixed(2) : '–';
+    return {
+      'Schüler/in': name,
+      'Bewertete Stunden': d.avVals.length || d.svVals.length,
+      'Kronen': d.kronen,
+      'AV Durchschnitt': avgAV,
+      'AV Super': d.avVals.filter(v=>v===1).length,
+      'AV Mittel': d.avVals.filter(v=>v===2).length,
+      'AV Stufe 3 (Ausbaufähig)': d.avVals.filter(v=>v===3).length,
+      'SV Durchschnitt': avgSV,
+      'SV Super': d.svVals.filter(v=>v===1).length,
+      'SV Mittel': d.svVals.filter(v=>v===2).length,
+      'SV Stufe 3 (Ausbaufähig)': d.svVals.filter(v=>v===3).length,
+    };
+  });
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detail), 'Detailansicht');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), 'Zusammenfassung');
+
+  const range = document.getElementById('reportRange').value;
+  const student = document.getElementById('reportStudent').value;
+  const suffix = student === 'all' ? 'Klasse' : student.replace(/\s/g,'_');
+  XLSX.writeFile(wb, `Report_${suffix}_${range}_${todayISO()}.xlsx`);
+  toast('Excel exportiert ✓');
+}
+
+// ================================================================
+// PDF EXPORT
+// ================================================================
+function exportPDF() {
+  const rows = getFilteredHistory();
+  if (!rows.length) { toast('Keine Daten zum Drucken'); return; }
+
+  const range = document.getElementById('reportRange').value;
+  const student = document.getElementById('reportStudent').value;
+  const rangeLabels = {today:'Heute',week:'Diese Woche',custom:'Benutzerdefinierter Zeitraum'};
+
+  const printHTML = `
+    <div class="print-header">
+      <h1>${escHtml(app.className)} – Tokensystem Report</h1>
+      <p>Zeitraum: ${rangeLabels[range]} &nbsp;|&nbsp; Schüler/in: ${student==='all'?'Alle':escHtml(student)} &nbsp;|&nbsp; Exportiert: ${new Date().toLocaleString('de-DE')}</p>
+    </div>
+    <table class="print-table">
+      <thead><tr>
+        <th>Datum</th><th>Stunde</th><th>Von</th><th>Bis</th>
+        <th>Schüler/in</th><th>👑</th><th>Arbeitsverhalten</th><th>Sozialverhalten</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r=>`<tr>
+          <td>${r.date}</td><td>Stunde ${r.lessonN}</td>
+          <td>${r.startTime}</td><td>${r.endTime}</td>
+          <td><strong>${escHtml(r.name)}</strong></td>
+          <td style="text-align:center;font-size:1.1rem;">${r.Krone?'👑':''}</td>
+          <td>${r.AV ? `${LABELS[r.AV][0]} Stufe ${r.AV} – ${LABELS[r.AV][1]}` : '–'}</td>
+          <td>${r.SV ? `${LABELS[r.SV][0]} Stufe ${r.SV} – ${LABELS[r.SV][1]}` : '–'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  document.getElementById('printArea').innerHTML = printHTML;
+  window.print();
+}
+
+// ================================================================
+// MODAL
+// ================================================================
+let modalCb = null;
+function openModal(title, body, cb, btnClass='btn-danger', btnText='Bestätigen') {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').textContent = body;
+  const btn = document.getElementById('modalConfirmBtn');
+  btn.className = 'btn ' + btnClass;
+  btn.textContent = btnText;
+  modalCb = cb;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeModal() { document.getElementById('overlay').classList.remove('show'); modalCb=null; }
+function modalCallback() { if(modalCb) modalCb(); }
+
+function confirmClearHistory() {
+  openModal('Verlauf löschen','Alle gespeicherten Stunden werden unwiderruflich gelöscht.',()=>{
+    app.history = [];
+    save();
+    closeModal();
+    renderReport();
+    toast('Verlauf gelöscht');
+  });
+}
+
+// ================================================================
+// TOAST
+// ================================================================
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escJs(s)   { return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\"'); }
+function todayISO() { return new Date().toLocaleDateString('sv-SE'); }
+function downloadJSON(data, filename) {
+  const a = document.createElement('a');
+  a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(data, null, 2));
+  a.download = filename;
+  a.click();
+}
+
+// ================================================================
+// INIT
+// ================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  load();
+  document.getElementById('classNameInput').value = app.className;
+  document.getElementById('classNameInput').addEventListener('input', e => {
+    app.className = e.target.value || 'Meine Klasse';
+    save();
+  });
+
+  // Set today's date as defaults for custom range
+  document.getElementById('dateFrom').value = todayISO();
+  document.getElementById('dateTo').value   = todayISO();
+
+  // Close modal on overlay click
+  document.getElementById('overlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('overlay')) closeModal();
+  });
+
+  renderStudentList();
+  renderGrid();
+  updateClock();
+  setInterval(updateClock, 1000);
+});
+</script>
+</body>
+</html>
